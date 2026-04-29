@@ -40,11 +40,11 @@ const PromptLibrary: React.FC = () => {
       description: 'System prompt library entry',
       createdAt: Date.now()
     };
-    await db.savePrompt(prompt);
-    setPrompts([...prompts, prompt]);
+    const savedPrompt = await db.savePrompt(prompt);
+    setPrompts([...prompts, savedPrompt]);
     setNewPromptName('');
     setIsAddingPrompt(false);
-    setSelectedPrompt(prompt);
+    setSelectedPrompt(savedPrompt);
   };
 
   const handleAddVersion = async () => {
@@ -56,11 +56,11 @@ const PromptLibrary: React.FC = () => {
       content: newVersionContent,
       createdAt: Date.now()
     };
-    await db.saveVersion(version);
-    setVersions([...versions, version]);
+    const savedVersion = await db.saveVersion(version);
+    setVersions([...versions, savedVersion]);
     setNewVersionContent('');
     setIsAddingVersion(false);
-    setSelectedVersion(version);
+    setSelectedVersion(savedVersion);
   };
 
   const handleExecute = async () => {

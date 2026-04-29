@@ -9,8 +9,35 @@ import { BACKEND_BASE_URL } from '../constants';
 class DatabaseService {
   private baseURL = BACKEND_BASE_URL;
 
+  private getFallbackURL(): string | null {
+    if (this.baseURL.includes(':8000')) return this.baseURL.replace(':8000', ':8001');
+    if (this.baseURL.includes(':8001')) return this.baseURL.replace(':8001', ':8000');
+    return null;
+  }
+
+  private async request(path: string, init?: RequestInit): Promise<Response> {
+    const primaryUrl = `${this.baseURL}${path}`;
+    const fallbackBase = this.getFallbackURL();
+
+    try {
+      return await fetch(primaryUrl, init);
+    } catch (primaryError) {
+      if (!fallbackBase) throw primaryError;
+
+      try {
+        const fallbackUrl = `${fallbackBase}${path}`;
+        const response = await fetch(fallbackUrl, init);
+        // Pin the working base URL for subsequent calls in this session.
+        this.baseURL = fallbackBase;
+        return response;
+      } catch {
+        throw primaryError;
+      }
+    }
+  }
+
   async getPrompts(): Promise<Prompt[]> {
-    const res = await fetch(`${this.baseURL}/prompts`);
+    const res = await this.request('/prompts');
     if (!res.ok) throw new Error(`Failed to fetch prompts: ${res.statusText}`);
     const data = await res.json();
     
@@ -23,7 +50,7 @@ class DatabaseService {
   }
 
   async savePrompt(prompt: Prompt): Promise<Prompt> {
-    const res = await fetch(`${this.baseURL}/prompts`, {
+    const res = await this.request('/prompts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: prompt.name })
@@ -39,7 +66,7 @@ class DatabaseService {
   }
 
   async getVersions(promptId: string): Promise<PromptVersion[]> {
-    const res = await fetch(`${this.baseURL}/prompts/${promptId}/versions`);
+    const res = await this.request(`/prompts/${promptId}/versions`);
     if (!res.ok) throw new Error(`Failed to fetch versions: ${res.statusText}`);
     const data = await res.json();
     
@@ -53,7 +80,7 @@ class DatabaseService {
   }
 
   async saveVersion(version: PromptVersion): Promise<PromptVersion> {
-    const res = await fetch(`${this.baseURL}/prompts/${version.promptId}/version`, {
+    const res = await this.request(`/prompts/${version.promptId}/version`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content: version.content })
@@ -70,7 +97,7 @@ class DatabaseService {
   }
 
   async executeVersion(versionId: string): Promise<{ execution: Execution; evaluation: Evaluation }> {
-    const res = await fetch(`${this.baseURL}/execute/${versionId}`, {
+    const res = await this.request(`/execute/${versionId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }
     });
@@ -106,7 +133,7 @@ class DatabaseService {
   }
 
   async getExecutions(): Promise<Execution[]> {
-    const res = await fetch(`${this.baseURL}/executions`);
+    const res = await this.request('/executions');
     if (!res.ok) throw new Error(`Failed to fetch executions: ${res.statusText}`);
     const data = await res.json();
     
@@ -123,7 +150,7 @@ class DatabaseService {
   }
 
   async getMetrics() {
-    const res = await fetch(`${this.baseURL}/evaluations`);
+    const res = await this.request('/evaluations');
     if (!res.ok) return null;
     const data = await res.json();
     const evals = data.evaluations;

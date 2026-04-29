@@ -1,15 +1,12 @@
-from functools import lru_cache
-from typing import Optional
-
 from dotenv import load_dotenv
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-load_dotenv()
+# Load shared defaults first, then local overrides.
 load_dotenv(".env")
-load_dotenv(".env.local")
+load_dotenv(".env.local", override=True)
 load_dotenv("../.env")
-load_dotenv("../.env.local")
+load_dotenv("../.env.local", override=True)
 
 
 class Settings(BaseSettings):
@@ -34,9 +31,5 @@ class Settings(BaseSettings):
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
 
 
-@lru_cache(maxsize=1)
-def get_settings() -> Settings:
-    return Settings()
-
-
-settings = get_settings()
+# Create settings instance directly (no caching to avoid issues with env vars)
+settings = Settings()

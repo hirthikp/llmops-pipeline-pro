@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
       define: {
         'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
         'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.BACKEND_BASE_URL': JSON.stringify(env.BACKEND_BASE_URL || 'http://16.171.242.83:8000')
+        'process.env.BACKEND_BASE_URL': JSON.stringify(env.BACKEND_BASE_URL || 'http://localhost:8000')
       },
       resolve: {
         alias: {
